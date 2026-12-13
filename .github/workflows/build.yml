@@ -1,0 +1,49 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: DVWatchface
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack ZIP archive
+        run: |
+          unzip -q "DVWatchface_v30 (1).zip" -d unpacked
+          if [ -d "unpacked/DVWatchface" ]; then
+            mv unpacked/DVWatchface ./DVWatchface
+          else
+            mkdir -p ./DVWatchface
+            mv unpacked/* ./DVWatchface/
+          fi
+          rm -rf unpacked
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Build release APK
+        run: gradle --no-daemon assembleRelease assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DV_OnePlus_Lite_hybrid
+          path: |
+            DVWatchface/app/build/outputs/apk/release/*.apk
+            DVWatchface/app/build/outputs/apk/debug/*.apk
+            
